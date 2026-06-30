@@ -1,0 +1,21 @@
+# Environment
+.env
+.env.*
+
+# Database
+*.db
+*.sqlite
+*.sql
+*.dump
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# n8n secrets
+config
+
+# Node
+node_modules/

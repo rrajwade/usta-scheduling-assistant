@@ -1,0 +1,1416 @@
+{
+  "name": "USTA Telegram Bot V1",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -832,
+        0
+      ],
+      "id": "63597c9f-9329-4419-ac24-2017bac24182",
+      "name": "Telegram Trigger",
+      "webhookId": "468cf8bd-556e-4fd7-9adf-4af9d68bc6c1",
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const matches = $input.all().map(item => item.json);\n\nlet message = `🎾 *I found ${matches.length} match${matches.length > 1 ? \"es\" : \"\"} in your schedule.*\\n\\n`;\nmessage += `Please review them below:\\n\\n`;\n\nmatches.forEach((match, index) => {\n  const partner =\n    match.partner && match.partner.trim() !== \"\"\n      ? match.partner\n      : \"N/A\";\n\n  const homeAwayIcon = match.home_or_away === \"Home\" ? \"🏠\" : \"🚗\";\n\n  message += `*🎾 Match ${index + 1}*\\n\\n`;\n  message += `📅 Date: ${match.date}\\n`;\n  message += `🕒 Time: ${match.time}\\n`;\n\n  if (match.league) {\n    message += `🏆 League: ${match.league}\\n`;\n  }\n\n  message += `📍 Location: ${match.location}\\n`;\n  message += `🎾 Court: ${match.court_number}\\n`;\n  message += `🤝 Partner: ${partner}\\n`;\n  message += `${homeAwayIcon} ${match.home_or_away} vs ${match.opponent_team}\\n\\n`;\n});\n\nmessage += \"────────────────────\\n\";\nmessage += \"✅ If everything looks correct, reply *Yes*.\\n\";\nmessage += \"❌ Otherwise, reply *No* and upload the schedule again.\";\n\nreturn [\n  {\n    json: {\n      telegramMessage: message,\n      matches\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -320
+      ],
+      "id": "231673b7-d555-4bfd-809e-acba335f252a",
+      "name": "Create Confirmation Message"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.callback_query.message.chat.id }}",
+        "text": "=⚠️ This request has already been processed or is no longer valid.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        304
+      ],
+      "id": "885cdd5e-5c3b-4095-9b17-732f92505544",
+      "name": "Send a text message4",
+      "webhookId": "e8e6d803-a1ff-41cd-b31e-31614c340904",
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const matches = JSON.parse($json.matches);\n\nreturn matches.map(match => ({\n  json: match\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -96
+      ],
+      "id": "98d9dfd0-f82a-4b29-8752-e2eaaf88f6ba",
+      "name": "Expand Matches"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fFlsNPNOOT50Gljp",
+          "mode": "list",
+          "cachedResultName": "usta_matches",
+          "cachedResultUrl": "/projects/6FbQHW1ClEq5htmk/datatables/fFlsNPNOOT50Gljp"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "match_key",
+              "keyValue": "={{$node[\"Prepare Calendar Event\"].json[\"match_key\"]}}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "match_key": "={{$node[\"Prepare Calendar Event\"].json[\"match_key\"]}}",
+            "event_id": "={{$json.id}}",
+            "last_updated": "={{$now}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "match_key",
+              "displayName": "match_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "event_id",
+              "displayName": "event_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_updated",
+              "displayName": "last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1632,
+        32
+      ],
+      "id": "e765fbf5-c3c0-469a-94ba-8797904cc3c5",
+      "name": "Upsert row(s)1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message?.photo }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "array",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "ee4e030a-6871-4b81-b00c-da78e9db0aad"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Image_flow"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3fbf0bbf-0b57-49ff-9db7-ed9234a95e4d",
+                    "leftValue": "={{ $json.callback_query }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "callback_flow"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "44f92ce1-f6fb-4190-8015-44fa5d0ce99a",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "Hello",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Message"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -528,
+        -16
+      ],
+      "id": "8d742ecf-5d88-4635-9c37-8dae4bdbde63",
+      "name": "Route Telegram Update"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.photo[$json.message.photo.length - 1].file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        -320
+      ],
+      "id": "f420db6f-0843-4890-bcf2-cda3d2183ae4",
+      "name": "Download Telegram Photo",
+      "webhookId": "053787cc-c199-45ba-b364-3d2d994a6884",
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "type": "image",
+              "imageType": "base64"
+            },
+            {
+              "content": "You are reading a USTA league lineup screenshot.\n\nThe player's name is Rohit.\n\nThe layout of the screenshot may vary. Infer the structure visually.\n\nDomain knowledge:\n\n- Locations are tennis facilities or clubs, such as Spencer, Pinetop, Oak Hollow, Latham, etc.\n- Opponent team names usually contain words like \"18s\", \"Mixed\", \"TriLevel\", \"4.0\", \"Thurs PM\", etc.\n- Dates may include (H) or (A), where:\n  - (H) = Home\n  - (A) = Away\n- Court labels may be D1, D2, D3 or Court 1, Court 2, Court 3.\n- Player pairings are shown together in one cell separated by \"/\".\n\nLeague examples:\n- Tri Level 3.0/3.5/4.0\n- Tri Level 3.5/4.0/4.5\n- Mixed 4.0\n- Singles 4.0\n\nFind every occurrence of Rohit.\n\nFor each occurrence:\n\n1. Identify Rohit's partner.\n2. Determine the court number.\n3. Find the corresponding date and time.\n4. Find the match location.\n5. Find the opponent team.\n6. Determine whether the match is Home or Away.\n\nImportant:\n\nAll information for a match must come from the same column as Rohit's name.\n\nReturn only valid JSON.\nReturn dates as MM/DD or MM/DD/YYYY.\nDo not return month names such as 7-Jun or Jun-7.\n\n{\n  \"matches\":[\n    {\n      \"date\":\"\",\n      \"time\":\"\",\n      \"partner\":\"\",\n      \"court_number\":1,\n      \"location\":\"\",\n      \"opponent_team\":\"\",\n      \"home_or_away\":\"\",\n      \"league\":\"\"\n    }\n  ]\n}\n\nAlso include a confidence score from 0 to 1 representing how confident you are that all fields for that match belong together.\n\nExample:\n\n{\n  \"date\":\"\",\n  \"time\":\"\",\n  \"partner\":\"\",\n  \"court_number\":1,\n  \"location\":\"\",\n  \"opponent_team\":\"\",\n  \"home_or_away\":\"\",\n  \"league\":\"\",\n  \"confidence\":0.98\n}"
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        -320
+      ],
+      "id": "5ccf936e-b997-4fbe-b734-8b764324732d",
+      "name": "Extract Schedule",
+      "credentials": {
+        "openAiApi": {
+          "id": "pYWs0ldBrdpQjErx",
+          "name": "OpenAI Personal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json.output[1].content[0].text;\n\nconst cleaned = response\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nconst parsed = JSON.parse(cleaned);\n\nreturn parsed.matches.map(match => ({\n  json: match\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        -320
+      ],
+      "id": "90893d08-f8bc-4530-ad2b-d8487d1a9e01",
+      "name": "Parse Matches"
+    },
+    {
+      "parameters": {
+        "jsCode": "const requestId =\n  Date.now().toString(36) +\n  Math.random().toString(36).substring(2, 8);\n\nreturn [{\n  json: {\n    ...$json,\n    requestId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -320
+      ],
+      "id": "1b6d4b8b-a1f0-4146-be45-3ae2d849019d",
+      "name": "Generate Request ID"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "zw2HRP9cGVErBBAB",
+          "mode": "list",
+          "cachedResultName": "pending_confirmations",
+          "cachedResultUrl": "/projects/6FbQHW1ClEq5htmk/datatables/zw2HRP9cGVErBBAB"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $json.requestId }}",
+            "telegram_user_id": "={{$('Telegram Trigger').item.json.message.from.id}}",
+            "status": "awaiting_confirmation",
+            "matches": "={{ JSON.stringify($json.matches) }}",
+            "created_at": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_user_id",
+              "displayName": "telegram_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "matches",
+              "displayName": "matches",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        -320
+      ],
+      "id": "2e0e318b-7467-462e-b334-8bbedac48303",
+      "name": "Save Pending Confirmation"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $('Create Confirmation Message').item.json.telegramMessage }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Yes",
+                    "additionalFields": {
+                      "callback_data": "=={{ \"confirmed:\" + $json.request_id}}"
+                    }
+                  },
+                  {
+                    "text": "❌ No",
+                    "additionalFields": {
+                      "callback_data": "=={{ \"rejected:\" + $json.request_id}}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        -320
+      ],
+      "id": "bfcfa1d9-7c4a-4a05-bea7-eb5e43eefb8e",
+      "name": "Send Confirmation Request",
+      "webhookId": "e8e6d803-a1ff-41cd-b31e-31614c340904",
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "zw2HRP9cGVErBBAB",
+          "mode": "list",
+          "cachedResultName": "pending_confirmations",
+          "cachedResultUrl": "/projects/6FbQHW1ClEq5htmk/datatables/zw2HRP9cGVErBBAB"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "keyValue": "={{ $json.request_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        144,
+        0
+      ],
+      "id": "3a7768b2-0b6d-4380-b123-0fa79d2ca94b",
+      "name": "Load Pending Confirmation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6c26c716-1190-4aaa-a229-6b7333e56ce2",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "awaiting_confirmation",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        352,
+        0
+      ],
+      "id": "ab20de18-298c-42e2-a511-6243efff1a61",
+      "name": "Verify Request Status"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "function convertTo24Hour(time12h) {\n  const [time, modifier] = time12h.split(' ');\n  let [hours, minutes] = time.split(':');\n\n  hours = parseInt(hours);\n\n  if (modifier === 'PM' && hours !== 12) {\n    hours += 12;\n  }\n\n  if (modifier === 'AM' && hours === 12) {\n    hours = 0;\n  }\n\n  return `${hours.toString().padStart(2, '0')}:${minutes}`;\n}\n\n// Convert date from MM/DD to YYYY-MM-DD\nconst [month, day] = $json.date.split('/');\n\nconst year = new Date().getFullYear().toString();\n\nconst formattedDate =\n  `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;\n\n// Convert start time\nconst startTime = convertTo24Hour($json.time);\n\n// Calculate end time (2 hours later)\nlet [hour, minute] = startTime.split(':');\nhour = parseInt(hour);\n\nconst endHour = (hour + 2).toString().padStart(2, '0');\nconst endTime = `${endHour}:${minute}`;\n\nconst match_key =\n`${formattedDate}_${$json.location}_${$json.opponent_team}`\n    .replace(/\\s+/g, '_');\n\nreturn {\n  json: {\n    match_key,\n    \n    summary:\n`${$json.league} C${$json.court_number}: ${$json.partner}/Rohit`,\n    \n    description:\n`Partner: ${$json.partner}\n\nOpponent Team:\n${$json.opponent_team}\n\nCourt:\n${$json.court_number}\n\nLocation:\n${$json.location}\n\n${$json.home_or_away} Match\n\nConfidence:\n${$json.confidence}`,\n\n    start: `${formattedDate}T${startTime}:00-04:00`,\n\n    end: `${formattedDate}T${endTime}:00-04:00`,\n\n    location: $json.location\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        -96
+      ],
+      "id": "47819323-d5b4-4ca0-a872-aa6c5458a15d",
+      "name": "Prepare Calendar Event"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fFlsNPNOOT50Gljp",
+          "mode": "list",
+          "cachedResultName": "usta_matches",
+          "cachedResultUrl": "/projects/6FbQHW1ClEq5htmk/datatables/fFlsNPNOOT50Gljp"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "match_key",
+              "keyValue": "={{ $json.match_key }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        16
+      ],
+      "id": "06e1f4c6-524d-4569-a82d-b93cb445485f",
+      "name": "Lookup Existing Event",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "8ef073f6dbc795ba17bb2aecaab72e9a4eeb2ed223ee40d5355618689a4f39a8@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "USTA Leagues"
+        },
+        "eventId": "={{$json.event_id}}",
+        "updateFields": {
+          "description": "={{$json.description}}",
+          "end": "={{$json.end}}",
+          "location": "={{$json.location}}",
+          "start": "={{$json.start}}",
+          "summary": "={{$json.summary}}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1440,
+        -144
+      ],
+      "id": "338bc2a6-3002-460a-95c1-74e93c04b25a",
+      "name": "Update Calendar Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "WFKfYXUNbxz4DhOv",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "8ef073f6dbc795ba17bb2aecaab72e9a4eeb2ed223ee40d5355618689a4f39a8@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "USTA Leagues"
+        },
+        "start": "={{$json.start}}",
+        "end": "={{$json.end}}",
+        "additionalFields": {
+          "description": "={{$json.description}}",
+          "location": "={{$json.location}}",
+          "summary": "={{$json.summary}}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1440,
+        32
+      ],
+      "id": "cc70e8b6-957d-4419-8d2d-dcb97fe3d7b7",
+      "name": "Create Calendar Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "WFKfYXUNbxz4DhOv",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "zw2HRP9cGVErBBAB",
+          "mode": "list",
+          "cachedResultName": "pending_confirmations",
+          "cachedResultUrl": "/projects/6FbQHW1ClEq5htmk/datatables/zw2HRP9cGVErBBAB"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Load Pending Confirmation').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "completed"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "telegram_user_id",
+              "displayName": "telegram_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "matches",
+              "displayName": "matches",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        -160
+      ],
+      "id": "89381b97-6d96-4ae4-80c2-427c909e9bc2",
+      "name": "Mark request complete"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "zw2HRP9cGVErBBAB",
+          "mode": "list",
+          "cachedResultName": "pending_confirmations",
+          "cachedResultUrl": "/projects/6FbQHW1ClEq5htmk/datatables/zw2HRP9cGVErBBAB"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Load Pending Confirmation').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "completed"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "telegram_user_id",
+              "displayName": "telegram_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "matches",
+              "displayName": "matches",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1824,
+        32
+      ],
+      "id": "7a6259e6-9a00-4352-ae09-3dad435d1b72",
+      "name": "Mark Request Complete (1)"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.callback_query.message.chat.id }}",
+        "text": "=✅ Calendar updated successfully!\n\nYour USTA schedule has been synchronized with your Google Calendar.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1856,
+        -160
+      ],
+      "id": "6696290f-77ce-4c1d-aed5-fd264fe08ca7",
+      "name": "Notify User",
+      "webhookId": "e8e6d803-a1ff-41cd-b31e-31614c340904",
+      "executeOnce": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.callback_query.message.chat.id }}",
+        "text": "=✅ Calendar Events Created successfully!\n\nYour USTA schedule has been synchronized with your Google Calendar.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        32
+      ],
+      "id": "58339264-8c2c-4635-aeb6-0e3cbf3bec9d",
+      "name": "Notify User (1)",
+      "webhookId": "e8e6d803-a1ff-41cd-b31e-31614c340904",
+      "executeOnce": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "=👋 Welcome to USTA Scheduling Assistant!\n\nI can extract your USTA schedule from a screenshot and add your matches to Google Calendar.\n\nTo get started, simply send me a screenshot of your USTA schedule.\n\nI'll:\n📸 Extract your matches\n✅ Ask you to review them\n📅 Update your calendar after you confirm",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        432
+      ],
+      "id": "6d7d87c9-9194-4ec0-aab4-ae220c67db53",
+      "name": "Start Message",
+      "webhookId": "e8e6d803-a1ff-41cd-b31e-31614c340904",
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "=Sorry, I didn't understand that.\n\nPlease type /start or send a screenshot of your USTA schedule.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        640
+      ],
+      "id": "e01994cf-07a7-4506-8ffa-32a1a222b717",
+      "name": "Other text",
+      "webhookId": "e8e6d803-a1ff-41cd-b31e-31614c340904",
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "001abd3e-3aff-49e7-ad36-484ceba06b5c",
+              "leftValue": "={{ $json.message.text === \"/start\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -272,
+        592
+      ],
+      "id": "280cd538-10c8-49c7-bbee-ff4110cdf2a3",
+      "name": "Is Start Command?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e482302a-a708-4f99-8817-d503854d2c40",
+              "leftValue": "={{$json.event_id}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1184,
+        -80
+      ],
+      "id": "8799bbcc-c8ae-4648-b9a6-85271fb1cb76",
+      "name": "Calendar Event Exists?"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {
+          "includeUnpaired": true
+        }
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1024,
+        -80
+      ],
+      "id": "535af57a-41e1-48d0-92c8-8c66194ee3ef",
+      "name": "Merge Existing Event Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const callbackData = $json.callback_query.data;\n\nconst [action, request_id] = callbackData.split(\":\");\n\nreturn [{\n  json: {\n    action,\n    request_id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "7fd0a675-c00c-4dda-becb-c7877e9357f7",
+      "name": "Parse Confirmation Callback"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "==confirmed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "1f4bf8d6-3348-4702-9bcb-d60474c6aa22"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Confirmed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4ad3a486-b244-47c0-9e85-55d86dc51fdc",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "==rejected",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rejected"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "ec1547f5-d7af-474a-97ee-8b23017b34a2",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.callback_query.message.chat.id }}",
+        "text": "=❌ No problem!\n\nI haven't made any changes to your Google Calendar.\n\nPlease upload a corrected (or same) schedule screenshot whenever you're ready and I will try to do better!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        208
+      ],
+      "id": "b94beb2c-36f0-46bf-83c6-42155de48824",
+      "name": "Send a text message",
+      "webhookId": "e8e6d803-a1ff-41cd-b31e-31614c340904",
+      "credentials": {
+        "telegramApi": {
+          "id": "gklM9y8EivPmldBa",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Route Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Confirmation Message": {
+      "main": [
+        [
+          {
+            "node": "Generate Request ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Mark Request Complete (1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Matches": {
+      "main": [
+        [
+          {
+            "node": "Prepare Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "Download Telegram Photo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Confirmation Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Start Command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Telegram Photo": {
+      "main": [
+        [
+          {
+            "node": "Extract Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Schedule": {
+      "main": [
+        [
+          {
+            "node": "Parse Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Matches": {
+      "main": [
+        [
+          {
+            "node": "Create Confirmation Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Request ID": {
+      "main": [
+        [
+          {
+            "node": "Save Pending Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Pending Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Request": {
+      "main": [
+        []
+      ]
+    },
+    "Load Pending Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Verify Request Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Request Status": {
+      "main": [
+        [
+          {
+            "node": "Expand Matches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Lookup Existing Event",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Existing Event Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Existing Event": {
+      "main": [
+        [
+          {
+            "node": "Merge Existing Event Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Update Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Mark request complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark request complete": {
+      "main": [
+        [
+          {
+            "node": "Notify User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Request Complete (1)": {
+      "main": [
+        [
+          {
+            "node": "Notify User (1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Start Command?": {
+      "main": [
+        [
+          {
+            "node": "Start Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Other text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Event Exists?": {
+      "main": [
+        [
+          {
+            "node": "Update Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Existing Event Data": {
+      "main": [
+        [
+          {
+            "node": "Calendar Event Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Confirmation Callback": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Load Pending Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "053307cb-0cc1-44e0-9d33-5991d13edf7a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d3be4f136a3fb747134458a1ad50b92d567c300880bcabc21bb6a9be0ab6fe2f"
+  },
+  "nodeGroups": [],
+  "id": "7YyLZsHSdWP1H7HP",
+  "tags": []
+}
