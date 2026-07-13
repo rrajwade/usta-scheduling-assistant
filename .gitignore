@@ -19,3 +19,6 @@ config
 
 # Node
 node_modules/
+
+#Temp calendar files
+*.ics
